@@ -1,6 +1,6 @@
 # MindPulse AI – Student Burnout Prediction System
 
-**Live Website:** https://burnout-747cc.web.app/
+**Live Website & Installable App:** https://burnout-747cc.web.app/
 
 **Install App:** Open the website and select **Install MindPulse App** to install it on your device.
 
