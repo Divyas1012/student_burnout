@@ -8,6 +8,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+.mindpulse_secret
 *firebase-key*.json
 *service-account*.json
 *.db

@@ -3,30 +3,47 @@
  * Provides offline caching, resilient asset delivery, and PWA install capabilities.
  */
 
-const CACHE_NAME = "mindpulse-pwa-v1";
+const CACHE_NAME = "mindpulse-pwa-v39";
 
 const PRECACHE_ASSETS = [
   "/",
   "/manifest.json",
   "/offline.html",
+  "/static/css/tokens.css",
+  "/static/css/components.css",
   "/static/css/styles.css",
+  "/static/js/state.js",
+  "/static/js/ui.js",
+  "/static/js/ragLlmEngine.js",
+  "/static/js/localMlEngine.js",
+  "/static/js/localBackend.js",
   "/static/js/api.js",
-  "/static/js/app.js",
   "/static/js/charts.js",
+  "/static/js/modals.js",
+  "/static/js/navigation.js",
+  "/static/js/notifications.js",
+  "/static/js/assignments.js",
+  "/static/js/wellbeingReports.js",
+  "/static/js/counselorConnect.js",
+  "/static/js/pwa.js",
+  "/static/js/auth.js",
+  "/static/js/studentDashboard.js",
+  "/static/js/counselorDashboard.js",
+  "/static/js/app.js",
+  "/static/icons/app-icon.png",
+  "/static/icons/logo-mark.png",
+  "/static/icons/logo-full.png",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",
   "/static/icons/icon-maskable-192.png",
   "/static/icons/icon-maskable-512.png",
-  "/static/icons/icon.svg",
   "/static/icons/apple-touch-icon.png",
   "/static/icons/favicon-32.png"
 ];
 
-// Install Event - Pre-cache critical app shell
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      console.log("[ServiceWorker] Pre-caching app shell");
       return cache.addAll(PRECACHE_ASSETS).catch((err) => {
         console.warn("[ServiceWorker] Pre-cache warning:", err);
       });
@@ -34,14 +51,12 @@ self.addEventListener("install", (event) => {
   );
 });
 
-// Activate Event - Clean up outdated caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keyList) => {
       return Promise.all(
         keyList.map((key) => {
           if (key !== CACHE_NAME) {
-            console.log("[ServiceWorker] Removing old cache:", key);
             return caches.delete(key);
           }
         })
@@ -50,24 +65,21 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Fetch Event - Stale-while-revalidate for static assets, network-first for navigation
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Ignore non-GET requests or browser-extension schemes
-  if (req.method !== "GET" || !url.protocol.startsWith("http")) {
+  if (req.method !== "GET" || !url.protocol.startsWith("http") || url.origin !== self.location.origin) {
     return;
   }
 
-  // API calls: Network-first, fallback to offline response if offline
+  // API calls: Network-first, never cache sensitive authenticated responses
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(
       fetch(req).catch(() => {
         return new Response(
           JSON.stringify({
-            error: "offline",
-            message: "You are currently offline. Synced data will refresh once connection is restored."
+            detail: "You are currently offline. Reconnect to sync data."
           }),
           {
             status: 503,
@@ -79,10 +91,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // HTML Navigation requests: Network first with offline fallback
+  // HTML Navigation: Network-first with offline fallback (bypass HTTP cache so new deploys load immediately)
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req, { cache: "no-cache" }))
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const responseClone = networkResponse.clone();
@@ -99,20 +111,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static Assets (CSS, JS, Fonts, Images): Cache First with background update
+  // Static Assets: Network-first with cache fallback (prevents stale JS/CSS mismatches)
   event.respondWith(
-    caches.match(req).then((cachedResponse) => {
-      const fetchPromise = fetch(req)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, responseClone));
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || fetchPromise;
-    })
+    fetch(new Request(req, { cache: "no-cache" }))
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const responseClone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, responseClone));
+        }
+        return networkResponse;
+      })
+      .catch(() => caches.match(req))
   );
 });

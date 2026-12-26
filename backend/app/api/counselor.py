@@ -1,286 +1,177 @@
 """
 api/counselor.py
-Counselor & Administrator Case Management Endpoints:
-- High-Risk Early Warning Alerts
-- Case note logging and workflow status updates
-- Student cohort roster and individual drill-down
+Role-protected Counselor & Administrator Live Student Monitoring,
+Advanced Search/Filters, Complete Student Profiles, Click-to-Call Outreach,
+Audit Trail, and Case Management Endpoints.
 """
 
-import json
-from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
 from typing import List, Optional
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from ..core.live_events import live_hub
+from ..core.security import require_role
 from ..database import get_db
-from ..models import StudentProfile, CounselorAlert, CounselorNote, RiskAssessment, SurveyCheckIn
+from ..models import User
 from ..schemas import (
-    CounselorAlertResponse, AlertStatusUpdateSchema, CounselorNoteResponse,
-    StudentDetailResponse, RiskAssessmentResponse, SurveyHistoryResponse, RecommendationItem
+    AlertStatusUpdateSchema,
+    AuditLogResponse,
+    CallLogCreateSchema,
+    CounselorAlertResponse,
+    CounselorCommunicationCreateSchema,
+    CounselorCommunicationResponse,
+    StudentCounselorStatusUpdateSchema,
+    StudentDetailResponse,
 )
-from ..recommendations import generate_recommendations
+from ..services.audit_service import list_audit_logs
+from ..services.counselor_service import (
+    get_admin_counselor_monitoring,
+    get_counselor_alerts,
+    get_filter_options,
+    get_student_detail_profile,
+    list_monitored_students,
+    log_call_action,
+    log_student_communication,
+    update_counselor_alert_status,
+    update_student_counselor_status,
+)
 
 router = APIRouter(prefix="/api/counselor", tags=["Counselor Portal"])
 
+
+@router.get("/live-status")
+def get_live_monitoring_status(
+    current_user: User = Depends(require_role("counselor", "admin")),
+):
+    """Returns monotonic event version and recent student/alert activity for auto-refresh."""
+    return live_hub.snapshot()
+
+
+@router.get("/filter-options")
+def get_counselor_filter_options(
+    current_user: User = Depends(require_role("counselor", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Returns distinct registered departments and semesters for advanced filters."""
+    return get_filter_options(db, counselor=current_user)
+
+
+@router.get("/audit-logs", response_model=List[AuditLogResponse])
+def get_counselor_audit_logs(
+    limit: int = Query(50, ge=1, le=200),
+    current_user: User = Depends(require_role("counselor", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Returns recent counselor audit trail entries."""
+    return list_audit_logs(db, current_user, limit=limit)
+
+
 @router.get("/alerts", response_model=List[CounselorAlertResponse])
 def get_alerts(
-    status: Optional[str] = Query(None, description="Filter by status: NEW, IN_REVIEW, CONTACTED, RESOLVED"),
-    db: Session = Depends(get_db)
+    status: Optional[str] = Query(None, description="Filter by status"),
+    current_user: User = Depends(require_role("counselor", "admin")),
+    db: Session = Depends(get_db),
 ):
     """Fetches high-risk alert queue for counselor triage."""
-    query = db.query(CounselorAlert).order_by(CounselorAlert.created_at.desc())
-    if status and status.upper() != "ALL":
-        query = query.filter(CounselorAlert.status == status.upper())
+    return get_counselor_alerts(db, status, counselor=current_user)
 
-    alerts = query.all()
-    results = []
-    for a in alerts:
-        student = a.student
-        user = student.user if student else None
-        
-        notes_list = [
-            CounselorNoteResponse(
-                id=n.id,
-                counselor_name=n.counselor_name,
-                note_content=n.note_content,
-                action_taken=n.action_taken,
-                created_at=n.created_at
-            )
-            for n in a.notes
-        ]
-
-        item = CounselorAlertResponse(
-            id=a.id,
-            student_id=a.student_id,
-            student_name=user.name if user else "Unknown Student",
-            student_id_number=student.student_id_number if student else "N/A",
-            department=student.department if student else "General",
-            risk_score=a.risk_score,
-            risk_level=a.risk_level,
-            status=a.status,
-            alert_reason=a.alert_reason,
-            created_at=a.created_at,
-            updated_at=a.updated_at,
-            notes_count=len(a.notes),
-            recent_notes=notes_list
-        )
-        results.append(item)
-    return results
 
 @router.patch("/alerts/{alert_id}/status", response_model=CounselorAlertResponse)
-def update_alert_status(alert_id: int, payload: AlertStatusUpdateSchema, db: Session = Depends(get_db)):
-    """Updates the status of an alert (e.g. from NEW to CONTACTED or RESOLVED) and optionally records a note."""
-    alert = db.query(CounselorAlert).filter(CounselorAlert.id == alert_id).first()
-    if not alert:
-        raise HTTPException(status_code=404, detail="Alert not found")
+def update_alert_status(
+    alert_id: int,
+    payload: AlertStatusUpdateSchema,
+    current_user: User = Depends(require_role("counselor", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Updates alert triage status and optionally records an intervention case note."""
+    return update_counselor_alert_status(db, alert_id, payload, current_user)
 
-    valid_statuses = ["NEW", "IN_REVIEW", "CONTACTED", "RESOLVED"]
-    if payload.status.upper() not in valid_statuses:
-        raise HTTPException(status_code=400, detail=f"Invalid status. Choose from: {valid_statuses}")
-
-    alert.status = payload.status.upper()
-    alert.updated_at = datetime.now(timezone.utc)
-
-    # If note content provided, add a counselor note
-    if payload.note_content and payload.note_content.strip():
-        note = CounselorNote(
-            alert_id=alert.id,
-            counselor_name=payload.counselor_name or "Campus Counselor",
-            note_content=payload.note_content.strip(),
-            action_taken=payload.action_taken or f"Status set to {alert.status}",
-            created_at=datetime.now(timezone.utc)
-        )
-        db.add(note)
-
-    db.commit()
-    db.refresh(alert)
-
-    student = alert.student
-    user = student.user if student else None
-
-    notes_list = [
-        CounselorNoteResponse(
-            id=n.id,
-            counselor_name=n.counselor_name,
-            note_content=n.note_content,
-            action_taken=n.action_taken,
-            created_at=n.created_at
-        )
-        for n in alert.notes
-    ]
-
-    return CounselorAlertResponse(
-        id=alert.id,
-        student_id=alert.student_id,
-        student_name=user.name if user else "Unknown Student",
-        student_id_number=student.student_id_number if student else "N/A",
-        department=student.department if student else "General",
-        risk_score=alert.risk_score,
-        risk_level=alert.risk_level,
-        status=alert.status,
-        alert_reason=alert.alert_reason,
-        created_at=alert.created_at,
-        updated_at=alert.updated_at,
-        notes_count=len(alert.notes),
-        recent_notes=notes_list
-    )
 
 @router.get("/students")
 def list_students(
-    risk_filter: Optional[str] = Query(None, description="Low, Moderate, High, or All"),
-    search: Optional[str] = Query(None, description="Search by name or student ID"),
-    db: Session = Depends(get_db)
+    risk_filter: Optional[str] = Query(None, description="Low, Moderate, High, Unassessed, or All"),
+    status_filter: Optional[str] = Query(None, description="Counselor status filter"),
+    department: Optional[str] = Query(None, description="Department name or All"),
+    semester: Optional[int] = Query(None, ge=1, le=12, description="Semester number"),
+    usn: Optional[str] = Query(None, description="Partial USN filter"),
+    name: Optional[str] = Query(None, description="Partial student name filter"),
+    date_from: Optional[str] = Query(None, description="Assessment date from (YYYY-MM-DD)"),
+    date_to: Optional[str] = Query(None, description="Assessment date to (YYYY-MM-DD)"),
+    attention_only: bool = Query(False, description="Only students requiring counselor attention"),
+    stale_only: bool = Query(False, description="Only students missing recent wellness updates"),
+    stale_days: int = Query(7, ge=1, le=90, description="Days threshold for recent update tracking"),
+    search: Optional[str] = Query(None, description="Unified partial search across USN, name, dept, phone"),
+    current_user: User = Depends(require_role("counselor", "admin")),
+    db: Session = Depends(get_db),
 ):
-    """Returns student cohort roster with their latest risk classification and vital indicators."""
-    students = db.query(StudentProfile).all()
-    results = []
+    """Returns centralized live monitoring roster with advanced search and filtering."""
+    return list_monitored_students(
+        db=db,
+        counselor=current_user,
+        risk_filter=risk_filter,
+        status_filter=status_filter,
+        department=department,
+        semester=semester,
+        usn=usn,
+        name=name,
+        date_from=date_from,
+        date_to=date_to,
+        attention_only=attention_only,
+        stale_only=stale_only,
+        stale_days=stale_days,
+        search=search,
+    )
 
-    for s in students:
-        user = s.user
-        latest_survey = s.surveys[0] if s.surveys else None
-        latest_assessment = latest_survey.assessment if (latest_survey and latest_survey.assessment) else None
-
-        current_risk_level = latest_assessment.risk_level if latest_assessment else "Unassessed"
-        current_risk_score = latest_assessment.risk_score if latest_assessment else 0.0
-        current_risk_color = latest_assessment.risk_color if latest_assessment else "#9CA3AF"
-
-        # Filters
-        if risk_filter and risk_filter.upper() != "ALL":
-            if current_risk_level.upper() != risk_filter.upper():
-                continue
-
-        if search:
-            q = search.lower()
-            name_match = user and (q in user.name.lower())
-            id_match = q in s.student_id_number.lower()
-            dept_match = q in s.department.lower()
-            if not (name_match or id_match or dept_match):
-                continue
-
-        results.append({
-            "id": s.id,
-            "user_id": s.user_id,
-            "name": user.name if user else "Student",
-            "email": user.email if user else "",
-            "student_id_number": s.student_id_number,
-            "department": s.department,
-            "year_of_study": s.year_of_study,
-            "latest_risk_level": current_risk_level,
-            "latest_risk_score": current_risk_score,
-            "latest_risk_color": current_risk_color,
-            "sleep_hours": latest_survey.sleep_hours_per_night if latest_survey else None,
-            "stress_level": latest_survey.self_reported_stress if latest_survey else None,
-            "last_check_in": latest_survey.created_at.strftime("%Y-%m-%d %H:%M") if latest_survey else "Never"
-        })
-
-    return results
 
 @router.get("/students/{student_id}", response_model=StudentDetailResponse)
-def get_student_detail(student_id: int, db: Session = Depends(get_db)):
-    """Deep-dive profile of an individual student including historical trend and open alerts."""
-    student = db.query(StudentProfile).filter(StudentProfile.id == student_id).first()
-    if not student:
-        raise HTTPException(status_code=404, detail="Student not found")
+def get_student_detail(
+    student_id: int,
+    stale_days: int = Query(7, ge=1, le=90),
+    current_user: User = Depends(require_role("counselor", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Complete individual student profile including academic info, assessments, sleep/lifestyle, wellness, recommendations, and communications."""
+    return get_student_detail_profile(db, student_id, stale_days=stale_days, counselor=current_user)
 
-    user = student.user
-    surveys = student.surveys
-    latest_survey = surveys[0] if surveys else None
-    latest_assessment = latest_survey.assessment if (latest_survey and latest_survey.assessment) else None
 
-    # Format latest assessment
-    latest_resp = None
-    if latest_assessment and latest_survey:
-        drivers = json.loads(latest_assessment.top_drivers) if latest_assessment.top_drivers else []
-        protective = json.loads(latest_assessment.protective_factors) if latest_assessment.protective_factors else []
-        
-        survey_dict = {
-            "sleep_hours_per_night": latest_survey.sleep_hours_per_night,
-            "sleep_quality": latest_survey.sleep_quality,
-            "self_reported_stress": latest_survey.self_reported_stress,
-            "feeling_overwhelmed": latest_survey.feeling_overwhelmed,
-            "screen_time_hours": latest_survey.screen_time_hours,
-            "exercise_days": latest_survey.exercise_days,
-            "social_support": latest_survey.social_support,
-            "exam_pressure": latest_survey.exam_pressure,
-            "academic_workload": latest_survey.academic_workload,
-        }
-        recs_raw = generate_recommendations(latest_assessment.risk_level, survey_dict)
-        recs = [
-            RecommendationItem(
-                title=r["title"],
-                category=r["category"],
-                priority=r["priority"],
-                action_steps=r["action_steps"],
-                icon=r["icon"]
-            )
-            for r in recs_raw
-        ]
+@router.patch("/students/{student_id}/status")
+def update_student_status(
+    student_id: int,
+    payload: StudentCounselorStatusUpdateSchema,
+    current_user: User = Depends(require_role("counselor", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Updates a student's counselor tracking status."""
+    return update_student_counselor_status(db, student_id, payload, current_user)
 
-        latest_resp = RiskAssessmentResponse(
-            id=latest_assessment.id,
-            risk_level=latest_assessment.risk_level,
-            risk_score=latest_assessment.risk_score,
-            risk_color=latest_assessment.risk_color,
-            probabilities={},
-            primary_drivers=drivers,
-            protective_factors=protective,
-            model_used=latest_assessment.model_version,
-            recommendations=recs,
-            created_at=latest_assessment.created_at
-        )
 
-    # Format history
-    history_resp = [
-        SurveyHistoryResponse(
-            id=s.id,
-            created_at=s.created_at,
-            gpa=s.gpa,
-            study_hours_per_day=s.study_hours_per_day,
-            sleep_hours_per_night=s.sleep_hours_per_night,
-            self_reported_stress=s.self_reported_stress,
-            risk_score=s.assessment.risk_score if s.assessment else None,
-            risk_level=s.assessment.risk_level if s.assessment else None,
-            risk_color=s.assessment.risk_color if s.assessment else None,
-        )
-        for s in reversed(surveys)
-    ]
+@router.post("/students/{student_id}/communications", response_model=CounselorCommunicationResponse)
+def create_student_communication(
+    student_id: int,
+    payload: CounselorCommunicationCreateSchema,
+    current_user: User = Depends(require_role("counselor", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Logs a counselor communication / intervention follow-up on a student's profile."""
+    return log_student_communication(db, student_id, payload, current_user)
 
-    # Format alerts
-    alerts_resp = []
-    for a in student.alerts:
-        notes_list = [
-            CounselorNoteResponse(
-                id=n.id,
-                counselor_name=n.counselor_name,
-                note_content=n.note_content,
-                action_taken=n.action_taken,
-                created_at=n.created_at
-            )
-            for n in a.notes
-        ]
-        alerts_resp.append(CounselorAlertResponse(
-            id=a.id,
-            student_id=a.student_id,
-            student_name=user.name if user else "Student",
-            student_id_number=student.student_id_number,
-            department=student.department,
-            risk_score=a.risk_score,
-            risk_level=a.risk_level,
-            status=a.status,
-            alert_reason=a.alert_reason,
-            created_at=a.created_at,
-            updated_at=a.updated_at,
-            notes_count=len(a.notes),
-            recent_notes=notes_list
-        ))
 
-    return StudentDetailResponse(
-        id=student.id,
-        name=user.name if user else "Student",
-        email=user.email if user else "",
-        student_id_number=student.student_id_number,
-        department=student.department,
-        year_of_study=student.year_of_study,
-        latest_assessment=latest_resp,
-        history=history_resp,
-        alerts=alerts_resp
-    )
+@router.post("/students/{student_id}/call-log")
+def record_click_to_call(
+    student_id: int,
+    payload: CallLogCreateSchema,
+    current_user: User = Depends(require_role("counselor", "admin")),
+    db: Session = Depends(get_db),
+):
+    """Validates phone number, logs intentional counselor click-to-call outreach, and returns sanitized tel: URI."""
+    return log_call_action(db, student_id, payload, current_user)
+
+
+@router.get("/admin/counselor-monitoring")
+def admin_counselor_monitoring(
+    stale_days: int = Query(7, ge=1, le=90),
+    current_user: User = Depends(require_role("admin")),
+    db: Session = Depends(get_db),
+):
+    """Admin-only report tracking every counselor, their assigned student count, and monitoring compliance."""
+    return get_admin_counselor_monitoring(db, stale_days=stale_days)

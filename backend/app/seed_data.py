@@ -7,13 +7,23 @@ and counselor alert case histories for immediate viva/project demonstration.
 import json
 from datetime import datetime, timezone, timedelta
 from sqlalchemy.orm import Session
-from .models import User, StudentProfile, SurveyCheckIn, RiskAssessment, CounselorAlert, CounselorNote, hash_password
+from .models import (
+    AssignmentHistory,
+    CounselorAlert,
+    CounselorCommunication,
+    CounselorNote,
+    CounselorStudentAssignment,
+    RiskAssessment,
+    StudentProfile,
+    SurveyCheckIn,
+    User,
+    hash_password,
+)
 from ml.predictor import get_predictor
 
 def seed_database_if_empty(db: Session):
-    counselor = db.query(User).filter(User.role == "counselor").first()
-    if counselor:
-        return  # Database already seeded with demo cohort
+    if db.query(User).count() > 0:
+        return  # Preserve existing user records; never inject demo accounts onto existing DB
 
     print("Seeding initial demo cohort and counselor records...")
     predictor = get_predictor()
@@ -36,6 +46,10 @@ def seed_database_if_empty(db: Session):
             "student_id_number": "CS2024098",
             "department": "Computer Science & AI",
             "year_of_study": 3,
+            "semester": 5,
+            "phone": "+1-555-0101",
+            "parent_contact": "+1-555-0191",
+            "counselor_status": "Monitoring",
             "avatar_color": "#3B82F6",
             # Trajectory: starts well, deteriorates towards finals
             "surveys": [
@@ -51,6 +65,10 @@ def seed_database_if_empty(db: Session):
             "student_id_number": "DS2024142",
             "department": "Data Science & Analytics",
             "year_of_study": 2,
+            "semester": 4,
+            "phone": "+1-555-0102",
+            "parent_contact": "+1-555-0192",
+            "counselor_status": "Resolved",
             "avatar_color": "#EC4899",
             "surveys": [
                 {"days_ago": 10, "gpa": 9.5, "study": 4.5, "workload": 4, "exams": 1, "att": 98.0, "sleep": 8.0, "sleep_q": 9, "screen": 4.0, "ex": 5, "soc": 8, "mood": 9, "stress": 2, "overwhelmed": 2},
@@ -63,6 +81,10 @@ def seed_database_if_empty(db: Session):
             "student_id_number": "EE2023055",
             "department": "Electrical Engineering",
             "year_of_study": 4,
+            "semester": 7,
+            "phone": "+1-555-0103",
+            "parent_contact": "+1-555-0193",
+            "counselor_status": "Pending",
             "avatar_color": "#F59E0B",
             "surveys": [
                 {"days_ago": 12, "gpa": 7.1, "study": 7.0, "workload": 8, "exams": 4, "att": 72.0, "sleep": 5.2, "sleep_q": 5, "screen": 7.5, "ex": 1, "soc": 5, "mood": 5, "stress": 7, "overwhelmed": 6},
@@ -75,10 +97,14 @@ def seed_database_if_empty(db: Session):
             "student_id_number": "ME2024019",
             "department": "Mechanical Engineering",
             "year_of_study": 3,
+            "semester": 6,
+            "phone": "+1-555-0104",
+            "parent_contact": "+1-555-0194",
+            "counselor_status": "Monitoring",
             "avatar_color": "#10B981",
             "surveys": [
-                {"days_ago": 8, "gpa": 8.1, "study": 5.5, "workload": 6, "exams": 2, "att": 88.0, "sleep": 6.8, "sleep_q": 6, "screen": 5.5, "ex": 3, "soc": 6, "mood": 6, "stress": 5, "overwhelmed": 4},
-                {"days_ago": 2, "gpa": 8.1, "study": 6.0, "workload": 6, "exams": 3, "att": 86.0, "sleep": 6.5, "sleep_q": 6, "screen": 6.0, "ex": 2, "soc": 6, "mood": 6, "stress": 5, "overwhelmed": 5}
+                {"days_ago": 16, "gpa": 8.1, "study": 5.5, "workload": 6, "exams": 2, "att": 88.0, "sleep": 6.8, "sleep_q": 6, "screen": 5.5, "ex": 3, "soc": 6, "mood": 6, "stress": 5, "overwhelmed": 4},
+                {"days_ago": 9,  "gpa": 8.1, "study": 6.0, "workload": 6, "exams": 3, "att": 86.0, "sleep": 6.5, "sleep_q": 6, "screen": 6.0, "ex": 2, "soc": 6, "mood": 6, "stress": 5, "overwhelmed": 5}
             ]
         },
         {
@@ -87,9 +113,13 @@ def seed_database_if_empty(db: Session):
             "student_id_number": "BA2024310",
             "department": "Business Analytics",
             "year_of_study": 1,
+            "semester": 2,
+            "phone": "+1-555-0105",
+            "parent_contact": "+1-555-0195",
+            "counselor_status": "Pending",
             "avatar_color": "#8B5CF6",
             "surveys": [
-                {"days_ago": 5, "gpa": 7.6, "study": 4.0, "workload": 5, "exams": 1, "att": 92.0, "sleep": 7.0, "sleep_q": 7, "screen": 5.0, "ex": 3, "soc": 7, "mood": 7, "stress": 4, "overwhelmed": 3}
+                {"days_ago": 10, "gpa": 7.6, "study": 4.0, "workload": 5, "exams": 1, "att": 92.0, "sleep": 7.0, "sleep_q": 7, "screen": 5.0, "ex": 3, "soc": 7, "mood": 7, "stress": 4, "overwhelmed": 3}
             ]
         },
         {
@@ -98,6 +128,10 @@ def seed_database_if_empty(db: Session):
             "student_id_number": "CS2023214",
             "department": "Computer Science & AI",
             "year_of_study": 4,
+            "semester": 8,
+            "phone": "+1-555-0106",
+            "parent_contact": "+1-555-0196",
+            "counselor_status": "Pending",
             "avatar_color": "#EF4444",
             "surveys": [
                 {"days_ago": 4, "gpa": 6.5, "study": 9.0, "workload": 9, "exams": 8, "att": 60.0, "sleep": 3.8, "sleep_q": 2, "screen": 10.0, "ex": 0, "soc": 2, "mood": 2, "stress": 10, "overwhelmed": 10}
@@ -116,16 +150,43 @@ def seed_database_if_empty(db: Session):
         db.commit()
         db.refresh(user)
 
+        latest_days = min(s["days_ago"] for s in s_info["surveys"])
         profile = StudentProfile(
             user_id=user.id,
+            assigned_counselor_id=counselor_user.id,
+            assignment_status="Assigned",
             student_id_number=s_info["student_id_number"],
             department=s_info["department"],
             year_of_study=s_info["year_of_study"],
+            semester=s_info.get("semester", s_info["year_of_study"] * 2 - 1),
+            phone=s_info.get("phone"),
+            parent_contact=s_info.get("parent_contact"),
+            counselor_status=s_info.get("counselor_status", "Pending"),
+            last_activity_at=datetime.now(timezone.utc) - timedelta(days=latest_days),
             avatar_color=s_info["avatar_color"]
         )
         db.add(profile)
         db.commit()
         db.refresh(profile)
+
+        db.add(
+            CounselorStudentAssignment(
+                student_id=profile.id,
+                counselor_id=counselor_user.id,
+                assigned_by_user_id=counselor_user.id,
+                assignment_status="Assigned",
+            )
+        )
+        db.add(
+            AssignmentHistory(
+                student_id=profile.id,
+                counselor_id=counselor_user.id,
+                action="ASSIGNED",
+                performed_by_user_id=counselor_user.id,
+                notes="Initial seeded cohort allocation",
+            )
+        )
+        db.commit()
 
         # Populate surveys
         for sur in s_info["surveys"]:
@@ -210,6 +271,17 @@ def seed_database_if_empty(db: Session):
                         created_at=datetime.now(timezone.utc) - timedelta(hours=6)
                     )
                     db.add(note)
+                    comm = CounselorCommunication(
+                        student_id=profile.id,
+                        alert_id=alert.id,
+                        counselor_name="Dr. Sarah Jenkins",
+                        channel="Email",
+                        summary="Reached out via campus email regarding rising finals workload and sleep deprivation (<5h/night). Offered 1-on-1 check-in slot.",
+                        action_taken="Outreach Email Sent",
+                        follow_up_date=(datetime.now(timezone.utc) + timedelta(days=2)).strftime("%Y-%m-%d"),
+                        created_at=datetime.now(timezone.utc) - timedelta(hours=5),
+                    )
+                    db.add(comm)
                     db.commit()
 
     print("Sample cohort and case notes successfully populated.")

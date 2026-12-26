@@ -1,119 +1,44 @@
-/* Stitch Design System custom styles for MindPulse AI */
+/* ==========================================================================
+   MindPulse AI Main Stylesheet
+   ========================================================================== */
 
-:root {
-  --primary: #355f4d;
-  --primary-container: #4d7865;
-  --primary-fixed: #beedd6;
-  --secondary: #5b5a87;
-  --secondary-container: #cdcaff;
-  --tertiary: #734f2d;
-  --tertiary-fixed: #ffdcbf;
-  --surface: #f2fcf5;
-  --surface-container-low: #edf6ef;
-  --surface-container: #e7f0ea;
-  --surface-container-high: #e1eae4;
-  --surface-container-highest: #dce5de;
-  --on-surface: #151d1a;
-  --on-surface-variant: #414944;
-  --outline-variant: #c0c8c2;
-  --error: #ba1a1a;
+@import url('./tokens.css');
+@import url('./components.css');
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  background-color: #f2fcf5;
-  color: #151d1a;
-  overscroll-behavior: none;
+  font-family: var(--mp-font-sans);
+  background-color: var(--mp-bg);
+  color: var(--mp-text);
+  overflow-x: clip;
+  overflow-y: visible;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior-y: contain;
 }
 
-/* Glass & Surface Cards matching Stitch */
-.stitch-card {
-  background: rgba(237, 246, 239, 0.95);
-  border: 1px solid rgba(192, 200, 194, 0.4);
-  border-radius: 1.5rem;
-  box-shadow: 0 1px 12px rgba(77, 120, 101, 0.05);
-  transition: all 0.25s ease-in-out;
+.mp-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
-.stitch-card:hover {
-  box-shadow: 0 8px 20px rgba(77, 120, 101, 0.08);
+.mp-safe-bottom {
+  padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px));
 }
 
-/* Risk Badges */
-.badge-low {
-  background-color: #beedd6;
-  color: #002115;
-  border: 1px solid #a3d1ba;
+h1, h2, h3, h4, .font-display-hero, .font-headline-lg, .font-headline-md, .font-headline-sm {
+  font-family: var(--mp-font-display);
 }
 
-.badge-moderate {
-  background-color: #ffdcbf;
-  color: #2d1600;
-  border: 1px solid #eebd93;
-}
-
-.badge-high {
-  background-color: #ffdad6;
-  color: #93000a;
-  border: 1px solid #ffb4ab;
-}
-
-/* Subtle Pulse animation for High Risk alerts */
-@keyframes pulse-rose {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(186, 26, 26, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(186, 26, 26, 0);
-  }
-}
-
-.alert-pulse-high {
-  animation: pulse-rose 2s infinite;
-}
-
-/* Custom Sliders matching Stitch Primary */
-input[type=range] {
-  -webkit-appearance: none;
-  width: 100%;
-  height: 6px;
-  background: #dce5de;
-  border-radius: 9999px;
-  outline: none;
-}
-
-input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #355f4d;
-  cursor: pointer;
-  box-shadow: 0 2px 5px rgba(53, 95, 77, 0.3);
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-
-input[type=range]::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
-  background: #4d7865;
-}
-
-/* Circular Risk Meter */
-.risk-meter-arc {
-  stroke-dasharray: 283;
-  transition: stroke-dashoffset 1s ease-in-out, stroke 0.5s ease;
-}
-
-/* Universal button icon-text baseline alignment */
-button, .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
-}
-
-button .material-symbols-outlined, 
+/* Icon & Button Alignment */
+button .material-symbols-outlined,
 a .material-symbols-outlined,
 span .material-symbols-outlined {
   line-height: 1;
@@ -123,18 +48,66 @@ span .material-symbols-outlined {
   vertical-align: middle;
 }
 
-/* Modal backdrop blur */
-.modal-blur {
-  backdrop-filter: blur(8px);
-  background-color: rgba(21, 29, 26, 0.55);
+/* Subtle Pulse animation for High Risk alerts */
+@keyframes pulse-rose {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(197, 34, 34, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(197, 34, 34, 0);
+  }
 }
 
-/* Button active tap state */
-button:active {
-  transform: scale(0.98);
+.alert-pulse-high {
+  animation: pulse-rose 2s infinite;
 }
 
-/* Hide scrollbar for clean horizontal chip swiping on mobile */
+/* Range Sliders */
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: var(--mp-surface-muted);
+  border-radius: var(--mp-radius-pill);
+  outline: none;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--mp-primary);
+  border: 2px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(47, 93, 74, 0.35);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+input[type=range]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  background: var(--mp-primary-hover);
+}
+
+input[type=range]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--mp-primary);
+  border: 2px solid #ffffff;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(47, 93, 74, 0.35);
+}
+
+/* Circular Risk Meter */
+.risk-meter-arc {
+  stroke-dasharray: 283;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+}
+
+/* Scrollbar helpers */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -143,50 +116,15 @@ button:active {
   scrollbar-width: none;
 }
 
-/* Section scroll-margin offset for sticky header */
-.scroll-mt-header {
-  scroll-margin-top: 5.5rem;
-}
-
-@media (min-width: 640px) {
-  .scroll-mt-header {
-    scroll-margin-top: 6.5rem;
-  }
-}
-
-/* Section Spotlight animation upon quick jump navigation */
-@keyframes section-spotlight-pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(53, 95, 77, 0.45);
-    border-color: #355f4d !important;
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(53, 95, 77, 0.2);
-    border-color: #355f4d !important;
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(53, 95, 77, 0);
-  }
-}
-
-.section-spotlight {
-  animation: section-spotlight-pulse 1.8s cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-/* Mobile Safe Bottom Spacing */
-.safe-bottom-padding {
-  padding-bottom: max(5.5rem, calc(4.5rem + env(safe-area-inset-bottom)));
-}
-
-/* Standalone App Page Transitions */
+/* Page Transitions */
 .app-page {
-  animation: pageFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: pageFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes pageFadeIn {
   0% {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   100% {
     opacity: 1;
@@ -194,23 +132,229 @@ button:active {
   }
 }
 
+/* Section Scroll Offset */
+.scroll-mt-header {
+  scroll-margin-top: 7rem;
+}
 
-/* Print layout */
-@media print {
-  body {
-    background: #fff !important;
-    color: #111 !important;
+/* Mobile Touch Target & Responsive Refinements (320px - 767px) */
+@media (max-width: 767px) {
+  .mp-btn,
+  button.mob-nav-btn {
+    min-height: 44px;
   }
-  header, footer, nav, .no-print, button, .modal-close-btn, #pwa-install-modal, #crisis-modal, #mobile-bottom-nav, #btn-back-to-top, #student-quick-nav, #counselor-quick-nav {
-    display: none !important;
+
+  .mp-btn-sm {
+    min-height: 36px;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
   }
-  .print-only {
-    display: block !important;
+
+  .mp-kpi-card {
+    padding: 0.9rem;
   }
-  .stitch-card, .rounded-lg, .rounded-xl {
-    box-shadow: none !important;
-    border: 1px solid #ccc !important;
-    break-inside: avoid;
+
+  input[type=range] {
+    height: 8px;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  input[type=range]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  .mp-input,
+  .mp-select,
+  .mp-textarea {
+    font-size: 16px;
   }
 }
 
+/* Narrow Phone Polish (320px - 480px) */
+@media (max-width: 480px) {
+  html,
+  body,
+  main,
+  .app-page {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .app-page > *,
+  .mp-card > * {
+    min-width: 0;
+  }
+
+  .mp-btn {
+    white-space: normal;
+    text-align: center;
+    padding: 0.5rem 0.875rem;
+    line-height: 1.25;
+  }
+
+  .mp-btn-sm {
+    white-space: normal;
+    text-align: center;
+    padding: 0.375rem 0.7rem;
+  }
+
+  .mp-badge {
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: normal;
+    line-height: 1.3;
+  }
+
+  .mp-badge-low,
+  .mp-badge-moderate,
+  .mp-badge-high,
+  .mp-table .mp-badge {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .mp-kpi-card {
+    padding: 0.75rem 0.625rem;
+    gap: 0.4rem;
+  }
+
+  .modal-container {
+    padding: 0.625rem !important;
+  }
+
+  .mp-modal-panel {
+    padding: 1rem !important;
+    border-radius: 1rem !important;
+  }
+
+  .mp-table thead th,
+  .mp-table tbody td {
+    padding: 0.55rem 0.65rem;
+    font-size: 0.75rem;
+  }
+
+  #mobile-bottom-nav .mob-nav-btn {
+    min-width: 0;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
+  #mobile-bottom-nav .mob-nav-label {
+    max-width: 100%;
+    display: block;
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Large Mobile Phones (481px - 767px) */
+@media (min-width: 481px) and (max-width: 767px) {
+  html,
+  body,
+  main,
+  .app-page {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .app-page > *,
+  .mp-card > * {
+    min-width: 0;
+  }
+
+  .mp-btn {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* Tablets (768px - 1024px) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .app-page > *,
+  .mp-card > * {
+    min-width: 0;
+  }
+
+  #sec-counselor-kpis .mp-kpi-card {
+    padding: 0.85rem 0.65rem;
+  }
+}
+
+/* Laptops (1025px - 1440px) */
+@media (min-width: 1025px) and (max-width: 1440px) {
+  #sec-counselor-kpis .mp-kpi-card {
+    padding: 0.95rem 0.75rem;
+  }
+}
+
+/* Desktop & Large Screens (1441px+) */
+@media (min-width: 1441px) {
+  .mp-modal-panel {
+    box-shadow: 0 24px 60px rgba(20, 33, 27, 0.14);
+  }
+}
+
+/* Responsive Media & Chart Containers Across All Viewports */
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Print Layout for Clinical & Student Reports */
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 12px !important;
+  }
+
+  body.printing-student-report #landing-page-view,
+  body.printing-student-report #app-dashboard-view,
+  body.printing-student-report .modal-container {
+    display: none !important;
+  }
+
+  body.printing-student-report #printable-student-report {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  header,
+  footer,
+  nav,
+  .no-print,
+  button,
+  .modal-close-btn,
+  #pwa-install-modal,
+  #crisis-modal,
+  #info-modal,
+  #buffer-modal,
+  #mobile-bottom-nav,
+  #btn-back-to-top {
+    display: none !important;
+  }
+
+  .mp-card,
+  .mp-kpi-card,
+  .mp-table-wrap {
+    box-shadow: none !important;
+    border: 1px solid #d1d5db !important;
+    break-inside: avoid;
+  }
+}

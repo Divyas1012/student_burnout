@@ -36,11 +36,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/static/icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
     }
   ],
   "shortcuts": [
@@ -55,7 +50,7 @@
       "name": "24/7 Crisis Hotline",
       "short_name": "Crisis Help",
       "description": "Instant 24/7 confidential crisis and suicide lifeline",
-      "url": "/#crisis",
+      "url": "/#care",
       "icons": [{ "src": "/static/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]

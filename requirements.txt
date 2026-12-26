@@ -2,6 +2,7 @@ uvicorn
 sqlalchemy
 joblib
 numpy
+pandas
 fastapi
 scikit-learn
 httpx

@@ -1,0 +1,71 @@
+/* ==========================================================================
+   MindPulse AI Design Tokens
+   Centralized color, typography, spacing, radius, and elevation system.
+   ========================================================================== */
+
+:root {
+  /* Brand & Accent Palette (Soft Green & Clean White Healthcare/EdTech) */
+  --mp-primary: #2f5d4a;
+  --mp-primary-hover: #23493a;
+  --mp-primary-light: #447862;
+  --mp-primary-soft: #e4f4eb;
+  --mp-primary-border: #b6dfc9;
+  --mp-on-primary: #ffffff;
+
+  --mp-secondary: #545582;
+  --mp-secondary-soft: #ecebfa;
+  --mp-secondary-border: #cdcbf0;
+
+  --mp-tertiary: #8a5624;
+  --mp-tertiary-soft: #fef0e1;
+  --mp-tertiary-border: #f3cfa7;
+
+  /* Surfaces & Neutrals */
+  --mp-bg: #f5faf7;
+  --mp-surface: #ffffff;
+  --mp-surface-subtle: #edf5f0;
+  --mp-surface-muted: #e3ede7;
+  --mp-border: #d5e2da;
+  --mp-border-strong: #b9c9bf;
+
+  /* Text Hierarchy */
+  --mp-text: #14211b;
+  --mp-text-secondary: #43544c;
+  --mp-text-muted: #66786f;
+
+  /* Semantic Risk States */
+  --mp-low-bg: #dff4e8;
+  --mp-low-text: #114b34;
+  --mp-low-border: #a7dec0;
+
+  --mp-mod-bg: #fef0d9;
+  --mp-mod-text: #744406;
+  --mp-mod-border: #f5cd92;
+
+  --mp-high-bg: #fee2e2;
+  --mp-high-text: #991b1b;
+  --mp-high-border: #fca5a5;
+  --mp-danger: #c52222;
+  --mp-danger-hover: #a11a1a;
+
+  /* Typography */
+  --mp-font-display: 'Manrope', system-ui, -apple-system, sans-serif;
+  --mp-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Radii */
+  --mp-radius-sm: 0.5rem;    /* 8px */
+  --mp-radius-md: 0.75rem;   /* 12px */
+  --mp-radius-lg: 1rem;      /* 16px */
+  --mp-radius-xl: 1.25rem;   /* 20px */
+  --mp-radius-pill: 9999px;
+
+  /* Shadows */
+  --mp-shadow-xs: 0 1px 2px rgba(20, 33, 27, 0.04);
+  --mp-shadow-sm: 0 2px 8px rgba(20, 33, 27, 0.05), 0 1px 2px rgba(20, 33, 27, 0.04);
+  --mp-shadow-md: 0 8px 24px rgba(20, 33, 27, 0.07), 0 2px 6px rgba(20, 33, 27, 0.04);
+  --mp-shadow-lg: 0 20px 44px rgba(20, 33, 27, 0.14);
+
+  /* Layout */
+  --mp-container-max: 1280px;
+  --mp-header-height: 4rem;
+}
