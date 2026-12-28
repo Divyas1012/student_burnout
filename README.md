@@ -107,3 +107,8 @@ MindPulse AI is intended for educational purposes and early burnout risk identif
 ## GitHub Repository
 
 https://github.com/Divyas1012/student_burnout
+
+## Contributors
+
+- **Divya S.** – [GitHub](https://github.com/Divyas1012)
+  
